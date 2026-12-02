@@ -1,0 +1,7 @@
+{
+  "name": "sonasathi-api", "version": "1.0.0", "private": true, "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": { "dev": "node --watch --env-file=.env src/server.js", "start": "node --env-file=.env src/server.js", "bootstrap-admin": "node --env-file=.env scripts/bootstrap-admin.js", "test": "node --test" },
+  "dependencies": { "express": "^5.1.0", "mongoose": "^8.19.0", "helmet": "^8.1.0", "cors": "^2.8.5", "cookie-parser": "^1.4.7", "express-rate-limit": "^8.1.0", "zod": "^4.1.0" },
+  "devDependencies": { "supertest": "^7.1.0", "mongodb-memory-server": "^10.2.0" }
+}
