@@ -1,5 +1,6 @@
 import { before, after, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { cataloguePhotos } from './helpers/catalogue-photos.js';
 import mongoose from 'mongoose';
 import { createHash } from 'node:crypto';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
@@ -71,7 +72,7 @@ test('demo network is deterministic, complete, illustrated and repeatable withou
   assert.ok(plan.records.User.every(u => u.isDemo && !u.passwordHash && !u.clerkUserId && u.email.endsWith('@example.invalid')));
   assert.ok(plan.records.Shop.every(s => plan.records.Product.filter(p => p.shopId.equals(s._id)).length === 10));
   const urls = new Map(plan.entries.map(e => [e.key, `https://res.cloudinary.com/test/image/upload/${e.key}.png`]));
-  const first = await insertDemoNetwork(plan, urls);
+  const first = await insertDemoNetwork(plan, urls, cataloguePhotos);
   assert.equal(first.inserted.User, 156); assert.equal(first.inserted.Shop, 312); assert.equal(first.inserted.Product, 3120);
   const importedCategories = await Category.find({ source: 'demo-network-v1' }).lean();
   assert.ok(importedCategories.every(c => c.artwork?.startsWith('https://res.cloudinary.com/')));
@@ -79,7 +80,7 @@ test('demo network is deterministic, complete, illustrated and repeatable withou
   assert.equal(bangles.artwork, urls.get(plan.records.Product.find(p => p.category === 'Bangles').imageKeys[0]));
   const edited = plan.records.Product[0];
   await Product.updateOne({ _id: edited._id }, { $set: { name: 'Operator edit' } });
-  const second = await insertDemoNetwork(plan, urls);
+  const second = await insertDemoNetwork(plan, urls, cataloguePhotos);
   assert.equal(second.inserted.User, 0); assert.equal(second.inserted.Shop, 0); assert.equal(second.inserted.Product, 0);
   assert.equal((await Product.findById(edited._id)).name, 'Operator edit');
   const demoOwnerId = String(plan.records.User[0]._id);

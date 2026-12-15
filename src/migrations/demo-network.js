@@ -101,7 +101,7 @@ export function demoTarget(env) {
   if (env.APPROVED_DEMO_TARGET !== fingerprint) throw new Error('Exact non-production target approval is required');
   return { uri: env.SEED_MONGODB_URI, dbName: env.DEMO_DATABASE_NAME, fingerprint };
 }
-export async function insertDemoNetwork(plan, mediaUrls) {
+export async function insertDemoNetwork(plan, mediaUrls, loadPhotos = jewelleryPhotographs) {
   const mapped = new Map(mediaUrls);
   if (plan.entries.some(entry => !mapped.has(entry.key))) throw new Error('All reviewed images must have completed Cloudinary URLs before inserting listings');
   const collections = { User, Shop, Product, Category }, ids = new Map();
@@ -110,7 +110,7 @@ export async function insertDemoNetwork(plan, mediaUrls) {
     plan.records.Product.map(p => ({ ...p, images: p.imageKeys.map(key => mapped.get(key)) })),
     plan.records.Category,
     plan.entries.filter(e => e.ownerType === 'platform').map(e => ({ hash: e.sha256, format: e.sourcePath.split('.').at(-1).toLowerCase(), secureUrl: mapped.get(e.key), status: 'active' })),
-    await jewelleryPhotographs(),
+    await loadPhotos(),
   );
   const productPhotos = new Map(photoPlan.productChanges.map(p => [p.id, p.after]));
   const categoryPhotos = new Map(photoPlan.categoryChanges.map(c => [c.id, c.after]));

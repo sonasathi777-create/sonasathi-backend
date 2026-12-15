@@ -3,7 +3,8 @@ node_modules/
 coverage/
 
 # Keep private environment files out of future additions.
-.env
-.env.*
-!.env.example
+# .env
+# .env.*
+# !.env.example
 .test-tools/
+.vercel/
