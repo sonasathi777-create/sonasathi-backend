@@ -34,7 +34,10 @@ import { MongoRateLimitStore } from './rate-limit-store.js';
 import { browserMigrationRoutes } from './routes/browser-migration.js';
 
 export function createApp(config, providers = {}) {
-  const app = express();
+  return configureApp(express(), config, providers);
+}
+
+export function configureApp(app, config, providers = {}) {
   app.disable('x-powered-by');
   app.use((req, res, next) => {
     // No proxy trust is configured by this application. Do not let an arbitrary
