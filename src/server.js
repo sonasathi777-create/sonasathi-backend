@@ -3,7 +3,7 @@ import { readConfig } from './config.js';
 import { createApp } from './app.js';
 const config = readConfig();
 try {
-  await mongoose.connect(config.mongoUri, { serverSelectionTimeoutMS: 10000 });
+  await mongoose.connect(config.mongoUri, { serverSelectionTimeoutMS: 10000, autoIndex: !config.production });
   const server = createApp(config).listen(config.port, () => console.log(`Sonasathi API listening on port ${config.port}`));
   let stopping = false;
   const shutdown = () => {

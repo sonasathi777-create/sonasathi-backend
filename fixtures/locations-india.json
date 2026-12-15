@@ -1,0 +1,608 @@
+[
+  {
+    "name": "Andaman and Nicobar Islands",
+    "cities": [
+      {
+        "name": "Sri Vijaya Puram",
+        "lat": 11.6234,
+        "lng": 92.7265
+      },
+      {
+        "name": "Diglipur",
+        "lat": 13.2667,
+        "lng": 93
+      }
+    ],
+    "kind": "unionTerritory"
+  },
+  {
+    "name": "Andhra Pradesh",
+    "cities": [
+      {
+        "name": "Visakhapatnam",
+        "lat": 17.6868,
+        "lng": 83.2185
+      },
+      {
+        "name": "Vijayawada",
+        "lat": 16.5062,
+        "lng": 80.648
+      }
+    ],
+    "kind": "state"
+  },
+  {
+    "name": "Arunachal Pradesh",
+    "cities": [
+      {
+        "name": "Itanagar",
+        "lat": 27.0844,
+        "lng": 93.6053
+      },
+      {
+        "name": "Pasighat",
+        "lat": 28.0663,
+        "lng": 95.3268
+      }
+    ],
+    "kind": "state"
+  },
+  {
+    "name": "Assam",
+    "cities": [
+      {
+        "name": "Guwahati",
+        "lat": 26.1445,
+        "lng": 91.7362
+      },
+      {
+        "name": "Dibrugarh",
+        "lat": 27.4728,
+        "lng": 94.912
+      }
+    ],
+    "kind": "state"
+  },
+  {
+    "name": "Bihar",
+    "cities": [
+      {
+        "name": "Patna",
+        "lat": 25.5941,
+        "lng": 85.1376
+      },
+      {
+        "name": "Gaya",
+        "lat": 24.7955,
+        "lng": 84.9994
+      }
+    ],
+    "kind": "state"
+  },
+  {
+    "name": "Chandigarh",
+    "cities": [
+      {
+        "name": "Chandigarh",
+        "lat": 30.7333,
+        "lng": 76.7794
+      }
+    ],
+    "kind": "unionTerritory"
+  },
+  {
+    "name": "Chhattisgarh",
+    "cities": [
+      {
+        "name": "Raipur",
+        "lat": 21.2514,
+        "lng": 81.6296
+      },
+      {
+        "name": "Bilaspur",
+        "lat": 22.0797,
+        "lng": 82.14
+      }
+    ],
+    "kind": "state"
+  },
+  {
+    "name": "Dadra and Nagar Haveli and Daman and Diu",
+    "cities": [
+      {
+        "name": "Daman",
+        "lat": 20.3974,
+        "lng": 72.8328
+      },
+      {
+        "name": "Silvassa",
+        "lat": 20.2763,
+        "lng": 73.0083
+      }
+    ],
+    "kind": "unionTerritory"
+  },
+  {
+    "name": "Delhi",
+    "cities": [
+      {
+        "name": "New Delhi",
+        "lat": 28.6139,
+        "lng": 77.209
+      },
+      {
+        "name": "Delhi",
+        "lat": 28.6667,
+        "lng": 77.2167
+      }
+    ],
+    "kind": "unionTerritory"
+  },
+  {
+    "name": "Goa",
+    "cities": [
+      {
+        "name": "Panaji",
+        "lat": 15.4909,
+        "lng": 73.8278
+      },
+      {
+        "name": "Margao",
+        "lat": 15.2832,
+        "lng": 73.9862
+      }
+    ],
+    "kind": "state"
+  },
+  {
+    "name": "Gujarat",
+    "cities": [
+      {
+        "name": "Ahmedabad",
+        "lat": 23.0225,
+        "lng": 72.5714
+      },
+      {
+        "name": "Surat",
+        "lat": 21.1702,
+        "lng": 72.8311
+      }
+    ],
+    "kind": "state"
+  },
+  {
+    "name": "Haryana",
+    "cities": [
+      {
+        "name": "Gurugram",
+        "lat": 28.4595,
+        "lng": 77.0266
+      },
+      {
+        "name": "Faridabad",
+        "lat": 28.4089,
+        "lng": 77.3178
+      }
+    ],
+    "kind": "state"
+  },
+  {
+    "name": "Himachal Pradesh",
+    "cities": [
+      {
+        "name": "Shimla",
+        "lat": 31.1048,
+        "lng": 77.1734
+      },
+      {
+        "name": "Dharamshala",
+        "lat": 32.219,
+        "lng": 76.3234
+      }
+    ],
+    "kind": "state"
+  },
+  {
+    "name": "Jammu and Kashmir",
+    "cities": [
+      {
+        "name": "Srinagar",
+        "lat": 34.0837,
+        "lng": 74.7973
+      },
+      {
+        "name": "Jammu",
+        "lat": 32.7266,
+        "lng": 74.857
+      }
+    ],
+    "kind": "unionTerritory"
+  },
+  {
+    "name": "Jharkhand",
+    "cities": [
+      {
+        "name": "Ranchi",
+        "lat": 23.3441,
+        "lng": 85.3096
+      },
+      {
+        "name": "Jamshedpur",
+        "lat": 22.8046,
+        "lng": 86.2029
+      }
+    ],
+    "kind": "state"
+  },
+  {
+    "name": "Karnataka",
+    "cities": [
+      {
+        "name": "Bengaluru",
+        "lat": 12.9716,
+        "lng": 77.5946
+      },
+      {
+        "name": "Mysuru",
+        "lat": 12.2958,
+        "lng": 76.6394
+      }
+    ],
+    "kind": "state"
+  },
+  {
+    "name": "Kerala",
+    "cities": [
+      {
+        "name": "Kochi",
+        "lat": 9.9312,
+        "lng": 76.2673
+      },
+      {
+        "name": "Thiruvananthapuram",
+        "lat": 8.5241,
+        "lng": 76.9366
+      }
+    ],
+    "kind": "state"
+  },
+  {
+    "name": "Ladakh",
+    "cities": [
+      {
+        "name": "Leh",
+        "lat": 34.1526,
+        "lng": 77.5771
+      },
+      {
+        "name": "Kargil",
+        "lat": 34.5539,
+        "lng": 76.1349
+      }
+    ],
+    "kind": "unionTerritory"
+  },
+  {
+    "name": "Lakshadweep",
+    "cities": [
+      {
+        "name": "Kavaratti",
+        "lat": 10.5667,
+        "lng": 72.6417
+      }
+    ],
+    "kind": "unionTerritory"
+  },
+  {
+    "name": "Madhya Pradesh",
+    "cities": [
+      {
+        "name": "Indore",
+        "lat": 22.7196,
+        "lng": 75.8577
+      },
+      {
+        "name": "Bhopal",
+        "lat": 23.2599,
+        "lng": 77.4126
+      }
+    ],
+    "kind": "state"
+  },
+  {
+    "name": "Maharashtra",
+    "cities": [
+      {
+        "name": "Mumbai",
+        "lat": 19.076,
+        "lng": 72.8777
+      },
+      {
+        "name": "Pune",
+        "lat": 18.5204,
+        "lng": 73.8567
+      }
+    ],
+    "kind": "state"
+  },
+  {
+    "name": "Manipur",
+    "cities": [
+      {
+        "name": "Imphal",
+        "lat": 24.817,
+        "lng": 93.9368
+      },
+      {
+        "name": "Thoubal",
+        "lat": 24.6388,
+        "lng": 94.0102
+      }
+    ],
+    "kind": "state"
+  },
+  {
+    "name": "Meghalaya",
+    "cities": [
+      {
+        "name": "Shillong",
+        "lat": 25.5788,
+        "lng": 91.8933
+      },
+      {
+        "name": "Tura",
+        "lat": 25.5142,
+        "lng": 90.2025
+      }
+    ],
+    "kind": "state"
+  },
+  {
+    "name": "Mizoram",
+    "cities": [
+      {
+        "name": "Aizawl",
+        "lat": 23.7271,
+        "lng": 92.7176
+      },
+      {
+        "name": "Lunglei",
+        "lat": 22.8671,
+        "lng": 92.7655
+      }
+    ],
+    "kind": "state"
+  },
+  {
+    "name": "Nagaland",
+    "cities": [
+      {
+        "name": "Kohima",
+        "lat": 25.6751,
+        "lng": 94.1086
+      },
+      {
+        "name": "Dimapur",
+        "lat": 25.9063,
+        "lng": 93.7276
+      }
+    ],
+    "kind": "state"
+  },
+  {
+    "name": "Odisha",
+    "cities": [
+      {
+        "name": "Bhubaneswar",
+        "lat": 20.2961,
+        "lng": 85.8245
+      },
+      {
+        "name": "Cuttack",
+        "lat": 20.4625,
+        "lng": 85.883
+      }
+    ],
+    "kind": "state"
+  },
+  {
+    "name": "Puducherry",
+    "cities": [
+      {
+        "name": "Puducherry",
+        "lat": 11.9416,
+        "lng": 79.8083
+      },
+      {
+        "name": "Karaikal",
+        "lat": 10.9254,
+        "lng": 79.838
+      }
+    ],
+    "kind": "unionTerritory"
+  },
+  {
+    "name": "Punjab",
+    "cities": [
+      {
+        "name": "Ludhiana",
+        "lat": 30.901,
+        "lng": 75.8573
+      },
+      {
+        "name": "Amritsar",
+        "lat": 31.634,
+        "lng": 74.8723
+      }
+    ],
+    "kind": "state"
+  },
+  {
+    "name": "Rajasthan",
+    "cities": [
+      {
+        "name": "Jaipur",
+        "lat": 26.9124,
+        "lng": 75.7873
+      },
+      {
+        "name": "Jodhpur",
+        "lat": 26.2389,
+        "lng": 73.0243
+      }
+    ],
+    "kind": "state"
+  },
+  {
+    "name": "Sikkim",
+    "cities": [
+      {
+        "name": "Gangtok",
+        "lat": 27.3389,
+        "lng": 88.6065
+      },
+      {
+        "name": "Namchi",
+        "lat": 27.1667,
+        "lng": 88.3639
+      }
+    ],
+    "kind": "state"
+  },
+  {
+    "name": "Tamil Nadu",
+    "cities": [
+      {
+        "name": "Chennai",
+        "lat": 13.0827,
+        "lng": 80.2707
+      },
+      {
+        "name": "Coimbatore",
+        "lat": 11.0168,
+        "lng": 76.9558
+      }
+    ],
+    "kind": "state"
+  },
+  {
+    "name": "Telangana",
+    "cities": [
+      {
+        "name": "Hyderabad",
+        "lat": 17.385,
+        "lng": 78.4867
+      },
+      {
+        "name": "Warangal",
+        "lat": 17.9689,
+        "lng": 79.5941
+      }
+    ],
+    "kind": "state"
+  },
+  {
+    "name": "Tripura",
+    "cities": [
+      {
+        "name": "Agartala",
+        "lat": 23.8315,
+        "lng": 91.2868
+      },
+      {
+        "name": "Udaipur",
+        "lat": 23.5333,
+        "lng": 91.4833
+      }
+    ],
+    "kind": "state"
+  },
+  {
+    "name": "Uttar Pradesh",
+    "cities": [
+      {
+        "name": "Lucknow",
+        "lat": 26.8467,
+        "lng": 80.9462
+      },
+      {
+        "name": "Varanasi",
+        "lat": 25.3176,
+        "lng": 82.9739
+      }
+    ],
+    "kind": "state"
+  },
+  {
+    "name": "Uttarakhand",
+    "cities": [
+      {
+        "name": "Dehradun",
+        "lat": 30.3165,
+        "lng": 78.0322
+      },
+      {
+        "name": "Haridwar",
+        "lat": 29.9457,
+        "lng": 78.1642
+      }
+    ],
+    "kind": "state"
+  },
+  {
+    "name": "West Bengal",
+    "cities": [
+      {
+        "name": "Kolkata",
+        "lat": 22.5726,
+        "lng": 88.3639
+      },
+      {
+        "name": "Bardhaman",
+        "lat": 23.2326,
+        "lng": 87.864
+      },
+      {
+        "name": "Bankura",
+        "lat": 23.2324,
+        "lng": 87.0735
+      },
+      {
+        "name": "Medinipur",
+        "lat": 22.4257,
+        "lng": 87.3199
+      },
+      {
+        "name": "Howrah",
+        "lat": 22.5958,
+        "lng": 88.2636
+      },
+      {
+        "name": "Durgapur",
+        "lat": 23.5204,
+        "lng": 87.3119
+      },
+      {
+        "name": "Asansol",
+        "lat": 23.6739,
+        "lng": 86.9524
+      },
+      {
+        "name": "Siliguri",
+        "lat": 26.7271,
+        "lng": 88.3953
+      },
+      {
+        "name": "Kharagpur",
+        "lat": 22.346,
+        "lng": 87.232
+      },
+      {
+        "name": "Malda",
+        "lat": 25.0108,
+        "lng": 88.1411
+      }
+    ],
+    "kind": "state"
+  }
+]

@@ -1,7 +1,52 @@
 {
-  "name": "sonasathi-api", "version": "1.0.0", "private": true, "type": "module",
-  "engines": { "node": ">=22" },
-  "scripts": { "dev": "node --watch --env-file=.env src/server.js", "start": "node --env-file=.env src/server.js", "bootstrap-admin": "node --env-file=.env scripts/bootstrap-admin.js", "test": "node --test" },
-  "dependencies": { "express": "^5.1.0", "mongoose": "^8.19.0", "helmet": "^8.1.0", "cors": "^2.8.5", "cookie-parser": "^1.4.7", "express-rate-limit": "^8.1.0", "zod": "^4.1.0" },
-  "devDependencies": { "supertest": "^7.1.0", "mongodb-memory-server": "^10.2.0" }
+  "name": "sonasathi-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "node --watch --env-file=.env src/server.js",
+    "dev:clerk": "node --watch --env-file=.env.clerk.local --env-file-if-exists=.env.clerk.keys.local src/server.js",
+    "start": "node --env-file-if-exists=.env src/server.js",
+    "bootstrap-admin": "node --env-file=.env scripts/bootstrap-admin.js",
+    "test": "node --test --test-timeout=120000",
+    "seed:dry-run": "node scripts/seed.js dry-run",
+    "seed:locations": "node scripts/seed.js locations",
+    "seed:categories": "node scripts/seed.js categories",
+    "seed:jewellers": "node scripts/seed.js jewellers",
+    "seed:shops": "node scripts/seed.js shops",
+    "seed:products": "node scripts/seed.js products",
+    "seed:images": "node scripts/migrate-images.js",
+    "seed:all": "node scripts/seed.js all",
+    "seed:verify": "node scripts/seed.js verify",
+    "identity:inventory": "node scripts/inventory-users.js",
+    "identity:link": "node scripts/link-clerk-user.js",
+    "bootstrap-clerk-admin": "node scripts/link-clerk-user.js --bootstrap-admin",
+    "lint": "node scripts/check-source.js",
+    "worker": "node --env-file-if-exists=.env src/worker.js",
+    "worker:once": "node --env-file-if-exists=.env src/worker.js --once",
+    "security:scan": "node scripts/security-scan.js",
+    "seed:demo-network": "node scripts/demo-network.js"
+  },
+  "dependencies": {
+    "@clerk/express": "^2.1.109",
+    "cloudinary": "^2.11.0",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.1.0",
+    "helmet": "^8.1.0",
+    "mongoose": "^9.13.4",
+    "morgan": "^1.12.1",
+    "multer": "^2.5.0",
+    "resend": "^6.44.0",
+    "sharp": "^0.35.6",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "mongodb-memory-server": "^12.0.0",
+    "supertest": "^7.1.0"
+  }
 }

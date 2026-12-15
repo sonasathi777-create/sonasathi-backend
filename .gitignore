@@ -1,3 +1,9 @@
 node_modules/
 # .env
 coverage/
+
+# Keep private environment files out of future additions.
+.env
+.env.*
+!.env.example
+.test-tools/

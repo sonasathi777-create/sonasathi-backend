@@ -1,14 +1,21 @@
 import { createHash } from 'node:crypto';
 import { Session, User } from './models.js';
+import { getAuth } from '@clerk/express';
 export class ApiError extends Error { constructor(status, message) { super(message); this.status = status; } }
 export const hashToken = token => createHash('sha256').update(token).digest('hex');
 export const validate = schema => (req, _res, next) => { req.body = schema.parse(req.body); next(); };
 export async function authenticate(req, _res, next) {
+  if (req.app.locals.authProvider === 'clerk') {
+    const auth = getAuth(req);
+    if (!auth.userId || !auth.sessionId) throw new ApiError(401, 'Sign in required');
+    req.user = await req.app.locals.resolveIdentity(auth.userId);
+    return next();
+  }
   const token = req.cookies.sonasathi_session;
   if (!token || typeof token !== 'string') throw new ApiError(401, 'Sign in required');
   const session = await Session.findOne({ tokenHash: hashToken(token), expiresAt: { $gt: new Date() } });
   const user = session && await User.findById(session.user);
-  if (!user || user.status !== 'active') throw new ApiError(401, 'Session expired or account inactive');
+  if (!user || user.status !== 'active' || user.deletedAt || user.isDemo) throw new ApiError(401, 'Session expired or account inactive');
   req.user = user;
   next();
 }

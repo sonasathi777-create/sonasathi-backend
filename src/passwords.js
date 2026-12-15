@@ -6,6 +6,7 @@ export async function hashPassword(password) {
   return `${salt}:${(await scrypt(password, salt, 64)).toString('hex')}`;
 }
 export async function verifyPassword(password, hash) {
+  if (typeof hash !== 'string' || !hash.includes(':')) return false;
   const [salt, key] = hash.split(':');
   const actual = await scrypt(password, salt, 64);
   const expected = Buffer.from(key, 'hex');
