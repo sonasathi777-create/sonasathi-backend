@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import { readConfig } from './config.js';
-import { createApp } from './app.js';
+import { createApp } from './create-app.js';
 const config = readConfig();
 try {
   await mongoose.connect(config.mongoUri, { serverSelectionTimeoutMS: 10000, autoIndex: !config.production });
