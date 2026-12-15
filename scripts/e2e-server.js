@@ -1,7 +1,7 @@
 // Isolated browser-test fixture. Never connects to the application's database.
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import mongoose from 'mongoose';
-import { createApp } from '../src/app.js';
+import { createApp } from '../src/create-app.js';
 import { User } from '../src/models.js';
 import { hashPassword } from '../src/passwords.js';
 const mongo = await MongoMemoryReplSet.create({ binary: { version: '7.0.24' }, replSet: { count: 1, storageEngine: 'wiredTiger' } });

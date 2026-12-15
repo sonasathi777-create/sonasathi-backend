@@ -11,7 +11,9 @@ test('Vercel entry serves existing API paths through the managed proxy', async t
     MONGODB_URI: mongo.getUri(), NODE_ENV: 'test', AUTH_PROVIDER: 'legacy',
     ALLOWED_ORIGINS: 'https://shop.example', EMAIL_ENABLED: 'false', GOLD_RATE_SCHEDULER_ENABLED: 'false',
   });
-  const { default: app } = await import('../index.js');
+  const { default: app } = await import('../src/app.js');
+  assert.equal(typeof app, 'function');
+  assert.equal((await import('../index.js')).default, app);
   const api = request(app);
   const results = await Promise.all(['health', 'ready'].map(path =>
     api.get('/api/v1/' + path).set('X-Forwarded-For', '192.0.2.1').expect(200)));
