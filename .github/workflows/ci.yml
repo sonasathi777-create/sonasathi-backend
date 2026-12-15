@@ -1,0 +1,27 @@
+name: API validation
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    env:
+      MONGOMS_VERSION: 7.0.24
+      CLERK_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ~/.cache/mongodb-binaries
+          key: mongodb-${{ runner.os }}-7.0.24
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run security:scan
+      - run: npm audit --audit-level=moderate
+      - run: npm test
+      - run: npm run seed:dry-run
+      - run: npm run seed:images

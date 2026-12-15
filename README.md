@@ -1,3 +1,7 @@
+# Current implementation
+
+See [current setup and commands](../docs/OPERATIONS.md) and [verification / remaining work](../PROGRESS.md). The original pages use the shared API by default; provider sandbox smoke and production release remain pending. Older descriptions below are retained baseline documentation.
+
 # Sonasathi API
 
 Node.js 22+, Express 5 and MongoDB via Mongoose. Keep the Next.js admin: it already uses React, and changing it to Vite would not improve API security or database access.
@@ -74,3 +78,19 @@ The previous backend README contained credentials. That text has been removed. R
 ## Checks
 
 `npm test` runs integration tests against an isolated temporary MongoDB downloaded by mongodb-memory-server. It never uses MONGODB_URI or modifies your database. Internet access may be needed on the first test run to download MongoDB. Tests exercise role and ownership restrictions, strict validation, origin checks, public visibility, visit isolation, logout and disabled-account revocation.
+
+## Vercel API hosting
+
+After deployment approval, use the backend repository root (./), Express preset, Node 24.x and default build/output settings. For a local preview from this directory use `npx vercel` with a staging project and isolated credentials. Git imports may deploy immediately, so check the release gates before connecting Git. Keep local development on `npm run dev`. Only expose index.js behind Vercel's managed proxy because it trusts one hop.
+
+Set these in Vercel Project Settings for each environment separately. Keep preview isolated from production. Use production mode on hosted deployments.
+
+- MONGODB_URI for a reachable replica set with reviewed collections and indexes already provisioned. Restrict database access to approved network paths. Budget five pool connections per server per warm instance plus monitoring connections.
+- ALLOWED_ORIGINS as comma-separated exact HTTPS storefront and admin origins without trailing slashes. CLERK_AUTHORIZED_PARTIES defaults to these origins.
+- AUTH_PROVIDER=clerk, CLERK_SECRET_KEY, CLERK_PUBLISHABLE_KEY, CLERK_WEBHOOK_SIGNING_SECRET.
+- CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET and the intended CLOUDINARY_ROOT_FOLDER.
+- Review .env.example and src/config.js for email and gold scheduler settings. Leave optional services disabled until configured.
+
+Rotate previously exposed credentials before publishing. Never upload local env files. Run npm run worker separately on a persistent worker host for provisioning, reminders, notifications, media cleanup and scheduled rates. Vercel Functions limit the entire request or response to 4.5 MB, including multipart overhead. Larger photo batches need a separate upload solution.
+
+Verify /api/v1/health and /api/v1/ready, then check proxy client IPs, allowed origins, Clerk sessions, signed webhooks and uploads in staging before switching UI proxies. Roll back via the previous verified deployment if needed.
