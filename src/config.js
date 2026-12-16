@@ -19,5 +19,5 @@ export function readConfig(env = process.env) {
   if (env.GOLD_RATE_SCHEDULER_ENABLED === 'true' && (!env.METALS_DEV_API_KEY || !['9K','10K','14K','18K','20K','22K','24K'].includes(env.METALS_DEV_REFERENCE_PURITY))) throw new Error('Gold scheduler requires a Metals.Dev key and explicit reference purity');
   return { mongoUri: env.MONGODB_URI, origins, production, rootFolder, cloudinary, port: Number(env.PORT || 4000), authProvider,
     clerk: { secretKey: env.CLERK_SECRET_KEY, publishableKey: env.CLERK_PUBLISHABLE_KEY, signingSecret: env.CLERK_WEBHOOK_SIGNING_SECRET, authorizedParties },
-    demoDataVisible: !production && env.DEMO_DATA_VISIBLE === 'true' };
+    demoDataVisible: env.DEMO_DATA_VISIBLE === 'true' };
 }

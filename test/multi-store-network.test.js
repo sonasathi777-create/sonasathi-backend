@@ -5,6 +5,7 @@ import mongoose from 'mongoose';
 import { createHash } from 'node:crypto';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import request from 'supertest';
+import { readConfig } from '../src/config.js';
 import { createApp } from '../src/create-app.js';
 import { User, Shop, Product, Category, State, City, VisitingHours } from '../src/models.js';
 import { hashPassword } from '../src/passwords.js';
@@ -87,6 +88,23 @@ test('demo network is deterministic, complete, illustrated and repeatable withou
   await admin.patch(`/api/v1/manage/users/${demoOwnerId}`).set('Origin', origin).send({ status: 'inactive' }).expect(200);
   await admin.patch(`/api/v1/manage/users/${demoOwnerId}`).set('Origin', origin).send({ status: 'active' }).expect(200);
   assert.equal((await request(app).get(`/api/v1/products/${edited._id}`)).status, 404);
+  const hosted = {
+    NODE_ENV: 'production', MONGODB_URI: mongo.getUri('multistore_test'), ALLOWED_ORIGINS: origin,
+    CLERK_SECRET_KEY: 'sk_test_isolated', CLERK_WEBHOOK_SIGNING_SECRET: 'isolated',
+    CLERK_PUBLISHABLE_KEY: 'pk_test_' + Buffer.from('test.clerk.accounts.dev$').toString('base64'),
+    CLOUDINARY_CLOUD_NAME: 'isolated', CLOUDINARY_API_KEY: 'isolated', CLOUDINARY_API_SECRET: 'isolated',
+  };
+  const hidden = createApp(readConfig(hosted));
+  await request(hidden).get('/api/v1/products/' + edited._id).expect(404);
+  const preview = createApp(readConfig({ ...hosted, DEMO_DATA_VISIBLE: 'true' }));
+  const ready = await request(preview).get('/api/v1/ready').expect(200);
+  assert.equal(ready.body.data.demoDataVisible, true);
+  for (const view of ['home', 'listing', 'directory']) {
+    const page = await request(preview).get('/api/v1/catalogue').query({ view, state: 'West Bengal', city: 'Kolkata' }).expect(200);
+    assert.ok(page.body.data.storeCount > 0);
+    if (view !== 'listing') assert.ok(page.body.data.shops.some(shop => shop.isDemo && shop.city === 'Kolkata'));
+    if (view !== 'directory') assert.ok(page.body.data.products.some(product => product.isDemo && product.store.city === 'Kolkata'));
+  }
   const demoApp = createApp({ origins: [origin], production: false, demoDataVisible: true });
   await request(demoApp).get(`/api/v1/products/${edited._id}`).expect(200);
   await Shop.updateOne({ _id: plan.records.Shop[0]._id }, { $set: { status: 'inactive' } });

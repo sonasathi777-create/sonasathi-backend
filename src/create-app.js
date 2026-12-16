@@ -58,7 +58,7 @@ export function configureApp(app, config, providers = {}) {
   });
   app.use('/api/v1/webhooks', limiter('webhooks', 60000, 1000));
   app.locals.authProvider = config.authProvider || (config.production ? 'clerk' : 'legacy');
-  app.locals.demoDataVisible = Boolean(config.demoDataVisible && !config.production);
+  app.locals.demoDataVisible = config.demoDataVisible === true;
   const media = providers.media || createCloudinaryProvider(config.cloudinary || process.env);
   const rates = createGoldRateService(providers.metals || createMetalsProvider(process.env.METALS_DEV_API_KEY, process.env.METALS_DEV_REFERENCE_PURITY));
   const email = providers.email || createResendProvider(config.email || process.env);
@@ -119,7 +119,7 @@ export function configureApp(app, config, providers = {}) {
     if (req.cookies.sonasathi_session) await Session.deleteOne({ tokenHash: hashToken(req.cookies.sonasathi_session) });
     res.clearCookie('sonasathi_session', cookie).status(204).end();
   });
-  const demoFilter = config.demoDataVisible && !config.production ? {} : { isDemo: { $ne: true } };
+  const demoFilter = app.locals.demoDataVisible ? {} : { isDemo: { $ne: true } };
   const activeShops = async () => {
     const users = await User.find({ role: 'jeweller', status: 'active', deletedAt: { $exists: false }, ...demoFilter }).distinct('_id');
     return Shop.find({ status: 'active', jewellerId: { $in: users }, ...demoFilter }).distinct('_id');
@@ -184,11 +184,11 @@ export function configureApp(app, config, providers = {}) {
   });
   app.get('/api/v1/shops/:slug/availability', async (req, res) => {
     const date = z.iso.date().parse(req.query.date);
-    const shop = await visibleShop(req.params.slug, { demoDataVisible: Boolean(config.demoDataVisible && !config.production) });
+    const shop = await visibleShop(req.params.slug, { demoDataVisible: app.locals.demoDataVisible });
     res.json({ data: await availability(shop, date) });
   });
   app.get('/api/v1/shops/:slug/products', async (req, res) => {
-    const shop = await visibleShop(req.params.slug, { demoDataVisible: Boolean(config.demoDataVisible && !config.production) });
+    const shop = await visibleShop(req.params.slug, { demoDataVisible: app.locals.demoDataVisible });
     const scope = await Shop.countDocuments({ jewellerId: shop.jewellerId }) === 1 ? { $or: [{ shopId: shop._id }, { shopId: { $exists: false } }] } : { shopId: shop._id };
     await list(Product, { jewellerId: shop.jewellerId, ...scope, status: 'published', ...demoFilter }, req, res, publicProductFields);
   });
