@@ -8,6 +8,7 @@ import { createApp } from '../src/create-app.js';
 import { User, WebhookEvent, Product, Shop } from '../src/models.js';
 import { synchronizeIdentity, createIdentityResolver } from '../src/services/identity.js';
 import { readConfig } from '../src/config.js';
+import { hashPassword } from '../src/passwords.js';
 import { verifyToken } from '@clerk/express';
 
 const origin = 'http://localhost:5173';
@@ -100,8 +101,43 @@ test('deletion delivered before creation is a terminal tombstone; provider metad
   assert.equal((await User.findById(owner.id)).role, 'jeweller');
 });
 
-test('production config fails closed without Clerk and rejects legacy mode', () => {
+test('production defaults to Clerk and rejects legacy mode', () => {
   const env = { NODE_ENV: 'production', MONGODB_URI: 'mongodb://127.0.0.1/test', ALLOWED_ORIGINS: origin };
   assert.throws(() => readConfig(env), /Clerk/);
   assert.throws(() => readConfig({ ...env, AUTH_PROVIDER: 'legacy' }), /Production requires/);
+});
+
+test('explicit production admin-password mode starts without Clerk and rechecks admin access', async () => {
+  const api = createApp(readConfig({
+    NODE_ENV: 'production', AUTH_PROVIDER: 'admin-password', MONGODB_URI: mongo.getUri('identity_test'),
+    ALLOWED_ORIGINS: origin, CLOUDINARY_CLOUD_NAME: 'isolated', CLOUDINARY_API_KEY: 'isolated', CLOUDINARY_API_SECRET: 'isolated',
+  }));
+  await request(api).get('/api/v1/health').expect(200);
+  const ready = await request(api).get('/api/v1/ready').expect(200);
+  assert.equal(ready.body.data.adminPasswordEnabled, true);
+  const credentials = { email: 'password-admin@example.test', password: 'IsolatedPassword91!' };
+  const passwordHash = await hashPassword(credentials.password);
+  const admin = await User.create({ name: 'Admin', email: credentials.email, role: 'admin', passwordHash });
+  const login = (data, from = origin) => request(api).post('/api/v1/auth/login').set('Origin', from).send(data);
+  await request(api).post('/api/v1/auth/register').set('Origin', origin).send(credentials).expect(403);
+  await login(credentials, 'https://untrusted.example').expect(403);
+  await login({ ...credentials, password: 'Incorrect91!' }).expect(401);
+  for (const [i, attrs] of [{ role: 'customer' }, { role: 'jeweller' }, { clerkUserId: 'user_linked_admin' }, { isDemo: true }, { status: 'inactive' }].entries()) {
+    const email = 'excluded-' + i + '@example.test';
+    await User.create({ email, name: 'Excluded', role: 'admin', passwordHash, ...attrs });
+    await login({ ...credentials, email }).expect(401);
+  }
+  const result = await login(credentials).expect(200);
+  const cookie = result.headers['set-cookie'][0];
+  assert.match(cookie, /HttpOnly/);
+  assert.match(cookie, /Secure/);
+  assert.equal(result.body.data.passwordHash, undefined);
+  const session = cookie.split(';')[0];
+  const users = () => request(api).get('/api/v1/manage/users').set('Cookie', session);
+  await users().expect(200);
+  await User.updateOne({ _id: admin.id }, { role: 'customer' });
+  await users().expect(401);
+  await User.updateOne({ _id: admin.id }, { role: 'admin' });
+  await request(api).post('/api/v1/auth/logout').set('Origin', origin).set('Cookie', session).expect(204);
+  await users().expect(401);
 });

@@ -3,6 +3,8 @@ import { Session, User } from './models.js';
 import { getAuth } from '@clerk/express';
 export class ApiError extends Error { constructor(status, message) { super(message); this.status = status; } }
 export const hashToken = token => createHash('sha256').update(token).digest('hex');
+export const passwordAdminFilter = { role: 'admin', status: 'active', isDemo: { $ne: true }, deletedAt: { $exists: false }, clerkUserId: { $exists: false } };
+export const adminTokenHash = token => hashToken('admin:' + token);
 export const validate = schema => (req, _res, next) => { req.body = schema.parse(req.body); next(); };
 export async function authenticate(req, _res, next) {
   if (req.app.locals.authProvider === 'clerk') {
@@ -11,10 +13,11 @@ export async function authenticate(req, _res, next) {
     req.user = await req.app.locals.resolveIdentity(auth.userId);
     return next();
   }
-  const token = req.cookies.sonasathi_session;
+  const adminOnly = req.app.locals.authProvider === 'admin-password';
+  const token = adminOnly ? req.cookies.sonasathi_admin_session : req.cookies.sonasathi_session;
   if (!token || typeof token !== 'string') throw new ApiError(401, 'Sign in required');
-  const session = await Session.findOne({ tokenHash: hashToken(token), expiresAt: { $gt: new Date() } });
-  const user = session && await User.findById(session.user);
+  const session = await Session.findOne({ tokenHash: adminOnly ? adminTokenHash(token) : hashToken(token), expiresAt: { $gt: new Date() } });
+  const user = session && await User.findOne({ _id: session.user, ...(adminOnly ? passwordAdminFilter : {}) });
   if (!user || user.status !== 'active' || user.deletedAt || user.isDemo) throw new ApiError(401, 'Session expired or account inactive');
   req.user = user;
   next();

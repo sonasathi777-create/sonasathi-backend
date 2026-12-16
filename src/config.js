@@ -9,10 +9,10 @@ export function readConfig(env = process.env) {
   const rootFolder = cloudinary.CLOUDINARY_ROOT_FOLDER || 'sonasathi';
   if (!/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*$/.test(rootFolder)) throw new Error('Invalid Cloudinary root folder');
   const authProvider = env.AUTH_PROVIDER || (production ? 'clerk' : 'legacy');
-  if (!['clerk', 'legacy'].includes(authProvider)) throw new Error('AUTH_PROVIDER must be clerk or legacy');
-  if (production && authProvider !== 'clerk') throw new Error('Production requires Clerk authentication');
+  if (!['clerk', 'legacy', 'admin-password'].includes(authProvider)) throw new Error('AUTH_PROVIDER must be clerk, admin-password or legacy');
+  if (production && authProvider === 'legacy') throw new Error('Production requires Clerk or explicit admin-password authentication');
   if (authProvider === 'clerk' && (!env.CLERK_SECRET_KEY || !env.CLERK_PUBLISHABLE_KEY || !env.CLERK_WEBHOOK_SIGNING_SECRET)) throw new Error('Clerk mode requires publishable, secret and webhook signing keys');
-  const authorizedParties = (env.CLERK_AUTHORIZED_PARTIES || origins.join(',')).split(',').map(v => v.trim()).filter(Boolean);
+  const authorizedParties = authProvider === 'clerk' ? (env.CLERK_AUTHORIZED_PARTIES || origins.join(',')).split(',').map(v => v.trim()).filter(Boolean) : [];
   for (const origin of authorizedParties) if (new URL(origin).origin !== origin || !origins.includes(origin)) throw new Error('Clerk authorized parties must be exact allowed application origins');
   if (production) for (const key of ['CLOUDINARY_CLOUD_NAME', 'CLOUDINARY_API_KEY', 'CLOUDINARY_API_SECRET']) if (!env[key]) throw new Error(`${key} is required in production`);
   if (env.EMAIL_ENABLED === 'true') for (const key of ['RESEND_API_KEY', 'RESEND_FROM_EMAIL', 'RESEND_WEBHOOK_SECRET', 'FRONTEND_URL', 'ADMIN_URL']) if (!env[key]) throw new Error(`${key} is required when email is enabled`);

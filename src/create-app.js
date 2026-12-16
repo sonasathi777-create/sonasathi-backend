@@ -9,7 +9,7 @@ import { rateLimit } from 'express-rate-limit';
 import { randomBytes, randomUUID } from 'node:crypto';
 import mongoose from 'mongoose';
 import { User, Session, Product, Shop, Visit, Category, State, City, MediaAsset, AuditLog, NotificationOutbox, PlatformSetting } from './models.js';
-import { ApiError, authenticate, roles, assertOwner, errorHandler, hashToken, validate } from './middleware.js';
+import { ApiError, authenticate, roles, assertOwner, errorHandler, hashToken, adminTokenHash, passwordAdminFilter, validate } from './middleware.js';
 import { hashPassword, verifyPassword } from './passwords.js';
 import * as schemas from './schemas.js';
 import { clerkMiddleware, createClerkClient } from '@clerk/express';
@@ -58,6 +58,9 @@ export function configureApp(app, config, providers = {}) {
   });
   app.use('/api/v1/webhooks', limiter('webhooks', 60000, 1000));
   app.locals.authProvider = config.authProvider || (config.production ? 'clerk' : 'legacy');
+  const adminPasswordEnabled = app.locals.authProvider === 'admin-password';
+  const sessionCookie = adminPasswordEnabled ? 'sonasathi_admin_session' : 'sonasathi_session';
+  const sessionHash = adminPasswordEnabled ? adminTokenHash : hashToken;
   app.locals.demoDataVisible = config.demoDataVisible === true;
   const media = providers.media || createCloudinaryProvider(config.cloudinary || process.env);
   const rates = createGoldRateService(providers.metals || createMetalsProvider(process.env.METALS_DEV_API_KEY, process.env.METALS_DEV_REFERENCE_PURITY));
@@ -73,6 +76,8 @@ export function configureApp(app, config, providers = {}) {
     // Signed external webhooks intentionally precede browser Origin and JSON parsing.
     app.use('/api/v1/webhooks/clerk', clerkWebhook(req => verifyWebhook(req, { signingSecret: config.clerk.signingSecret })));
     app.use(['/api/v1/auth/register', '/api/v1/auth/login', '/api/v1/auth/logout'], (_req, _res, next) => next(new ApiError(410, 'Use Clerk account access and session management')));
+  } else if (adminPasswordEnabled) {
+    app.use('/api/v1/auth/register', (_req, _res, next) => next(new ApiError(403, 'Public registration is disabled')));
   } else if (config.production) throw new Error('Legacy authentication is disabled in production');
   // Browser writes must come from a configured application, including requests through proxies.
   app.use((req, _res, next) => {
@@ -85,11 +90,11 @@ export function configureApp(app, config, providers = {}) {
   const authLimit = limiter('auth', 15 * 60000, 20);
   const cookie = { httpOnly: true, secure: config.production, sameSite: 'lax', path: '/api/v1' };
   async function startSession(res, user, oldToken) {
-    if (oldToken) await Session.deleteOne({ tokenHash: hashToken(oldToken) });
+    if (oldToken) await Session.deleteOne({ tokenHash: sessionHash(oldToken) });
     const token = randomBytes(32).toString('hex');
     const maxAge = 8 * 60 * 60 * 1000;
-    await Session.create({ tokenHash: hashToken(token), user: user.id, expiresAt: new Date(Date.now() + maxAge) });
-    res.cookie('sonasathi_session', token, { ...cookie, maxAge });
+    await Session.create({ tokenHash: sessionHash(token), user: user.id, expiresAt: new Date(Date.now() + maxAge) });
+    res.cookie(sessionCookie, token, { ...cookie, maxAge });
   }
   app.get('/api/v1/health', (_req, res) => res.json({ data: { status: 'ok' } }));
   app.use('/api/v1/auth', (_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
@@ -100,9 +105,9 @@ export function configureApp(app, config, providers = {}) {
     res.status(201).json({ data: user });
   });
   app.post('/api/v1/auth/login', authLimit, validate(schemas.credentials), async (req, res) => {
-    const user = await User.findOne({ email: req.body.email }).select('+passwordHash');
+    const user = await User.findOne({ email: req.body.email, ...(adminPasswordEnabled ? passwordAdminFilter : {}) }).select('+passwordHash');
     if (!user || !(await verifyPassword(req.body.password, user.passwordHash)) || user.status !== 'active') throw new ApiError(401, 'Invalid email or password');
-    await startSession(res, user, req.cookies.sonasathi_session);
+    await startSession(res, user, req.cookies[sessionCookie]);
     res.json({ data: user });
   });
   app.get('/api/v1/auth/me', authenticate, (req, res) => res.json({ data: req.user }));
@@ -116,8 +121,8 @@ export function configureApp(app, config, providers = {}) {
     Object.assign(req.user, req.body); await req.user.save(); res.json({ data: req.user });
   });
   app.post('/api/v1/auth/logout', async (req, res) => {
-    if (req.cookies.sonasathi_session) await Session.deleteOne({ tokenHash: hashToken(req.cookies.sonasathi_session) });
-    res.clearCookie('sonasathi_session', cookie).status(204).end();
+    if (req.cookies[sessionCookie]) await Session.deleteOne({ tokenHash: sessionHash(req.cookies[sessionCookie]) });
+    res.clearCookie(sessionCookie, cookie).status(204).end();
   });
   const demoFilter = app.locals.demoDataVisible ? {} : { isDemo: { $ne: true } };
   const activeShops = async () => {
@@ -200,7 +205,7 @@ export function configureApp(app, config, providers = {}) {
     if (!await State.exists({ _id: state, active: true, deletedAt: { $exists: false } })) return res.json({ data: [] });
     res.json({ data: await City.find({ stateId: state, active: true, deletedAt: { $exists: false } }).select('name slug stateId location approximate').sort({ name: 1 }).limit(500) });
   });
-  app.get('/api/v1/ready', (_req, res) => res.status(mongoose.connection.readyState === 1 ? 200 : 503).json({ data: { ready: mongoose.connection.readyState === 1, authProvider: app.locals.authProvider, demoDataVisible: app.locals.demoDataVisible } }));
+  app.get('/api/v1/ready', (_req, res) => res.status(mongoose.connection.readyState === 1 ? 200 : 503).json({ data: { ready: mongoose.connection.readyState === 1, authProvider: app.locals.authProvider, adminPasswordEnabled, demoDataVisible: app.locals.demoDataVisible } }));
   app.get('/api/v1/gold-rates/current', async (req, res) => {
     const purity = z.enum(['9K','10K','14K','18K','20K','22K','24K']).default('24K').parse(req.query.purity);
     res.json({ data: await effectiveGoldRate(undefined, purity) });
@@ -325,6 +330,7 @@ export function configureApp(app, config, providers = {}) {
     res.json({ data: await transitionVisit(req.user, schemas.objectId.parse(req.params.id), req.body.status, req.body) });
   });
   manage.get('/users', roles('admin'), (req, res) => list(User, {}, req, res));
+  if (adminPasswordEnabled) manage.post('/jewellers', roles('admin'), (_req, _res, next) => next(new ApiError(503, 'Jeweller provisioning requires Clerk')));
   manage.post('/jewellers', roles('admin'), validate(app.locals.authProvider === 'clerk' ? z.object({ name: z.string().trim().min(1).max(200), email: z.email().transform(v => v.toLowerCase()), phone: z.string().max(30).optional() }).strict() : schemas.jewellerInput), async (req, res) => {
     if (app.locals.authProvider === 'clerk') {
       const user = await User.create({ ...req.body, role: 'jeweller', status: 'inactive', provisioningStatus: 'pending' });
