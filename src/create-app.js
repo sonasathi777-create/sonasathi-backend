@@ -137,7 +137,7 @@ export function configureApp(app, config, providers = {}) {
     return { $or: [{ shopId: { $in: shops } }, { shopId: { $exists: false }, jewellerId: { $in: singleOwners.map(o => o._id) } }] };
   };
   const publicProductFields = 'name slug category categoryId jewellerId shopId purity weight actualPrice offerAmount description images mediaAssetIds huid huid2 netGoldWeight grossWeight stoneName stoneDetails stoneCharges productAttributes metal featured availability legacyId source isDemo priceSnapshot createdAt updatedAt';
-  const publicShopFields = 'ownerPortraitUrl portraitIsIllustration stationLandmark shopName slug jewellerId description address city state pin phone whatsapp email logoUrl bannerUrl gallery location coordinateAccuracy area specialty isDemo createdAt updatedAt';
+  const publicShopFields = 'featured ownerPortraitUrl portraitIsIllustration stationLandmark shopName slug jewellerId description address city state pin phone whatsapp email logoUrl bannerUrl gallery location coordinateAccuracy area specialty isDemo createdAt updatedAt';
   app.get('/api/v1/catalogue', cataloguePage({ activeShops, demoFilter, publicShopFields, publicProductFields }));
   async function list(Model, query, req, res, projection, enrich) {
     const { page, limit, sort } = schemas.pageInput.parse(req.query);

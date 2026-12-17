@@ -1,3 +1,4 @@
+import { featureDemoShops } from '../src/migrations/featured-shops.js';
 import { before, after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cataloguePhotos } from './helpers/catalogue-photos.js';
@@ -75,6 +76,13 @@ test('demo network is deterministic, complete, illustrated and repeatable withou
   const urls = new Map(plan.entries.map(e => [e.key, `https://res.cloudinary.com/test/image/upload/${e.key}.png`]));
   const first = await insertDemoNetwork(plan, urls, cataloguePhotos);
   assert.equal(first.inserted.User, 156); assert.equal(first.inserted.Shop, 312); assert.equal(first.inserted.Product, 3120);
+  assert.equal((await featureDemoShops()).complete, 78);
+  const legacy = plan.records.Shop.filter(s => s.featured).slice(0, 2);
+  await Shop.collection.updateMany({ _id: { $in: legacy.map(s => s._id) } }, { $unset: { featured: 1 } });
+  assert.equal((await featureDemoShops()).planned, 2);
+  assert.equal((await featureDemoShops(true)).verified.complete, 78);
+  assert.equal((await featureDemoShops(true)).planned, 0);
+  assert.equal((await Shop.findById(a._id)).featured, false);
   const importedCategories = await Category.find({ source: 'demo-network-v1' }).lean();
   assert.ok(importedCategories.every(c => c.artwork?.startsWith('https://res.cloudinary.com/')));
   const bangles = importedCategories.find(c => c.name === 'Bangles');
@@ -96,6 +104,8 @@ test('demo network is deterministic, complete, illustrated and repeatable withou
   };
   const hidden = createApp(readConfig(hosted));
   await request(hidden).get('/api/v1/products/' + edited._id).expect(404);
+  const noDemo = await request(hidden).get('/api/v1/catalogue?view=home').expect(200);
+  assert.deepEqual(noDemo.body.data.featuredShops, []);
   const preview = createApp(readConfig({ ...hosted, DEMO_DATA_VISIBLE: 'true' }));
   const ready = await request(preview).get('/api/v1/ready').expect(200);
   assert.equal(ready.body.data.demoDataVisible, true);
@@ -105,6 +115,15 @@ test('demo network is deterministic, complete, illustrated and repeatable withou
     if (view !== 'listing') assert.ok(page.body.data.shops.some(shop => shop.isDemo && shop.city === 'Kolkata'));
     if (view !== 'directory') assert.ok(page.body.data.products.some(product => product.isDemo && product.store.city === 'Kolkata'));
   }
+  for (const [state, city] of [['West Bengal', 'Kolkata'], ['Maharashtra', 'Mumbai']]) {
+    const { body } = await request(preview).get('/api/v1/catalogue').query({ view: 'home', state, city }).expect(200);
+    const picks = body.data.featuredShops;
+    assert.equal(picks.length, 2);
+    assert.equal(new Set(picks.map(shop => shop.jewellerId)).size, 2);
+    assert.ok(picks.every(shop => shop.city === city && shop.state === state && shop.featured));
+  }
+  const empty = await request(preview).get('/api/v1/catalogue?view=home&state=Maharashtra&city=Kolkata').expect(200);
+  assert.deepEqual(empty.body.data.featuredShops, []);
   const demoApp = createApp({ origins: [origin], production: false, demoDataVisible: true });
   await request(demoApp).get(`/api/v1/products/${edited._id}`).expect(200);
   await Shop.updateOne({ _id: plan.records.Shop[0]._id }, { $set: { status: 'inactive' } });

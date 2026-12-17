@@ -31,7 +31,7 @@ export function cataloguePage({ activeShops, demoFilter, publicShopFields, publi
     if (input.state && view !== 'directory') filter.state = input.state;
     if (input.city && view !== 'directory') filter.city = input.city;
     if (view === 'cards') filter._id.$in = filter._id.$in.filter(id => input.ids?.includes(String(id))).slice(0, 12);
-    const fields = 'jewellerId slug shopName city state' + (['directory', 'pins'].includes(view) ? ' area address location' : '');
+    const fields = 'jewellerId slug shopName city state featured' + (['directory', 'pins'].includes(view) ? ' area address location' : '');
     const stores = await Shop.find(filter).select(fields).sort({ createdAt: -1, _id: -1 });
     const byId = new Map(stores.map(s => [s.id, s]));
     // Products predating shopId are safe to associate only with single-store owners.
@@ -120,8 +120,13 @@ export function cataloguePage({ activeShops, demoFilter, publicShopFields, publi
     if (view === 'cards') visible = stores;
     if (view === 'shop' && selected) visible = [selected, ...stores.filter(s => s !== selected).slice(0, 3)];
     if (view === 'product') visible = [...new Set(products.map(storeFor).filter(Boolean))];
-    const details = visible.length ? await Shop.find({ _id: { $in: visible.map(s => s._id) } }).select(publicShopFields) : [];
-    const shops = visible.map(s => details.find(d => d.id === s.id)).filter(Boolean).map(s => ({ ...s.toJSON(), ...summaries.get(s.id) }));
+    const featured = view === 'home' ? stores.filter(shop => shop.featured).slice(0, 2) : [];
+    const ids = [...new Set([...visible, ...featured].map(shop => shop.id))];
+    const details = ids.length ? await Shop.find({ ...filter, _id: { $in: ids } }).select(publicShopFields) : [];
+    const cards = rows => rows.map(s => details.find(d => d.id === s.id)).filter(Boolean)
+      .map(s => ({ ...s.toJSON(), ...summaries.get(s.id) }));
+    const shops = cards(visible);
+    if (view === 'home') directory.featuredShops = cards(featured);
     if (view === 'home' || view === 'listing') {
       for (const row of products) {
         const store = storeFor(row);

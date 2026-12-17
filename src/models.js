@@ -16,6 +16,7 @@ User.schema.index({ role: 1, status: 1 });
 migrationIndexes(User.schema);
 export const Session = mongoose.model('Session', new Schema({ tokenHash: { type: String, unique: true, required: true }, user: ref('User'), expiresAt: { type: Date, expires: 0 } }));
 export const Shop = mongoose.model('Shop', new Schema({
+  featured: { type: Boolean, default: false },
   ...migrationFields,
   jewellerId: ref('User'), shopName: { type: String, required: true }, slug: { type: String, required: true, unique: true },
   ownerName: String, address: String, city: String, state: String, pin: String, phone: String, whatsapp: String, email: String,
