@@ -139,11 +139,11 @@ export function configureApp(app, config, providers = {}) {
   const publicProductFields = 'name slug category categoryId jewellerId shopId purity weight actualPrice offerAmount description images mediaAssetIds huid huid2 netGoldWeight grossWeight stoneName stoneDetails stoneCharges productAttributes metal featured availability legacyId source isDemo priceSnapshot createdAt updatedAt';
   const publicShopFields = 'ownerPortraitUrl portraitIsIllustration stationLandmark shopName slug jewellerId description address city state pin phone whatsapp email logoUrl bannerUrl gallery location coordinateAccuracy area specialty isDemo createdAt updatedAt';
   app.get('/api/v1/catalogue', cataloguePage({ activeShops, demoFilter, publicShopFields, publicProductFields }));
-  async function list(Model, query, req, res, projection) {
+  async function list(Model, query, req, res, projection, enrich) {
     const { page, limit, sort } = schemas.pageInput.parse(req.query);
     const ordering = sort === 'price-asc' ? { actualPrice: 1, _id: 1 } : sort === 'price-desc' ? { actualPrice: -1, _id: 1 } : sort === 'name' ? { name: 1, _id: 1 } : { createdAt: -1, _id: -1 };
     const [data, total] = await Promise.all([Model.find(query).select(projection || '').sort(ordering).skip((page - 1) * limit).limit(limit), Model.countDocuments(query)]);
-    res.json({ data, pagination: { page, limit, total } });
+    res.json({ data: enrich ? await enrich(data) : data, pagination: { page, limit, total } });
   }
   app.get('/api/v1/products', async (req, res) => {
     const filters = schemas.pageInput.parse(req.query);
@@ -247,7 +247,18 @@ export function configureApp(app, config, providers = {}) {
     const settings = await PlatformSetting.findOneAndUpdate({ key }, { $set: Object.fromEntries(Object.entries(req.body).map(([k, v]) => [`value.${k}`, v]).concat([['updatedBy', req.user._id]])), $inc: { version: 1 } }, { upsert: true, returnDocument: 'after', runValidators: true });
     res.json({ data: settings.value });
   });
-  manage.get('/categories', (req, res) => list(Category, {}, req, res));
+  manage.get('/categories', (req, res) => {
+    const { include } = schemas.pageInput.extend({ include: z.literal('counts').optional() }).strict().parse(req.query);
+    if (include && req.user.role !== 'admin') throw new ApiError(403, 'Administrator access required');
+    return list(Category, {}, req, res, undefined, include && (async categories => {
+      const rows = await Product.aggregate([
+        { $match: { category: { $in: categories.map(c => c.name) } } },
+        { $group: { _id: '$category', count: { $sum: 1 } } },
+      ]);
+      const counts = new Map(rows.map(row => [row._id, row.count]));
+      return categories.map(c => ({ ...c.toJSON(), productCount: counts.get(c.name) || 0 }));
+    }));
+  });
   manage.get('/products/:id', async (req, res) => {
     const product = await Product.findById(schemas.objectId.parse(req.params.id));
     if (!product) throw new ApiError(404, 'Product not found');
@@ -274,7 +285,27 @@ export function configureApp(app, config, providers = {}) {
     const shop = candidates[0];
     product.categoryId = category._id; product.category = category.name; product.shopId = shop._id;
   }
-  manage.get('/products', (req, res) => list(Product, { ...ownerFilter(req), ...(req.query.shopId ? { shopId: schemas.objectId.parse(req.query.shopId) } : {}) }, req, res));
+  // Literal substring search keeps punctuation in names and IDs safe.
+  function searchFields(q, fields) {
+    if (!q) return {};
+    const pattern = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return { $expr: { $regexMatch: {
+      input: { $concat: fields.flatMap(field => [{ $ifNull: [{ $toString: field }, ''] }, ' ']) },
+      regex: { $literal: pattern }, options: 'i',
+    } } };
+  }
+  const productList = schemas.pageInput.extend({
+    shopId: schemas.objectId.optional(), status: z.enum(['draft', 'published', 'unpublished']).optional(),
+    view: z.literal('options').optional(),
+  }).strict();
+  manage.get('/products', (req, res) => {
+    const { q, status, shopId, jewellerId, view } = productList.parse(req.query);
+    const query = { ...ownerFilter(req), ...searchFields(q, ['$name', '$category', '$_id']) };
+    if (status) query.status = status;
+    if (shopId) query.shopId = shopId;
+    if (jewellerId && req.user.role === 'admin') query.jewellerId = jewellerId;
+    return list(Product, query, req, res, view ? 'name jewellerId' : undefined);
+  });
   manage.post('/products', validate(schemas.productInput.extend({ jewellerId: schemas.objectId.optional() })), async (req, res) => {
     const jewellerId = req.user.role === 'admin' ? req.body.jewellerId : req.user.id;
     if (!jewellerId || !(await User.exists({ _id: jewellerId, role: 'jeweller', status: 'active' }))) throw new ApiError(400, 'An active jeweller is required');
@@ -326,7 +357,20 @@ export function configureApp(app, config, providers = {}) {
     if (await Shop.countDocuments({ jewellerId }) > 1) throw new ApiError(409, 'Multiple stores exist; update a specific shop by ID');
     res.json({ data: await Shop.findOneAndUpdate({ jewellerId }, { $set: req.body }, { upsert: true, returnDocument: 'after', runValidators: true }) });
   });
-  manage.get('/visits', (req, res) => list(Visit, ownerFilter(req), req, res));
+  const visitList = schemas.pageInput.extend({
+    status: z.enum(['New', 'Contacted', 'Confirmed', 'Visited', 'Completed', 'Cancelled']).optional(),
+    include: z.literal('product').optional(),
+  }).strict();
+  manage.get('/visits', (req, res) => {
+    const { q, status, include } = visitList.parse(req.query);
+    const query = { ...ownerFilter(req), ...searchFields(q, ['$customerName', '$mobile', '$email']) };
+    if (status) query.status = status;
+    return list(Visit, query, req, res, undefined, include && (async visits => {
+      const products = await Product.find({ ...ownerFilter(req), _id: { $in: visits.map(v => v.productId) } }).select('name');
+      const names = new Map(products.map(p => [p.id, p.name]));
+      return visits.map(v => ({ ...v.toJSON(), productName: names.get(String(v.productId)) }));
+    }));
+  });
   manage.post('/visits', validate(schemas.visitInput), async (req, res) => {
     const product = await Product.findById(req.body.productId);
     if (!product) throw new ApiError(404, 'Product not found');
@@ -338,7 +382,22 @@ export function configureApp(app, config, providers = {}) {
   manage.patch('/visits/:id', validate(schemas.visitStatusInput), async (req, res) => {
     res.json({ data: await transitionVisit(req.user, schemas.objectId.parse(req.params.id), req.body.status, req.body) });
   });
-  manage.get('/users', roles('admin'), (req, res) => list(User, {}, req, res));
+  manage.get('/users', roles('admin'), (req, res) => {
+    const { role, include } = schemas.pageInput.extend({
+      role: z.literal('jeweller').optional(), include: z.literal('shops').optional(),
+    }).strict().parse(req.query);
+    if (include && !role) throw new ApiError(400, 'Select the jeweller role to include shops');
+    return list(User, role ? { role } : {}, req, res, undefined, include && (async users => {
+      const shops = await Shop.find({ jewellerId: { $in: users.map(user => user._id) } }).sort({ createdAt: -1, _id: -1 });
+      const byOwner = new Map();
+      for (const shop of shops) {
+        const id = String(shop.jewellerId);
+        if (!byOwner.has(id)) byOwner.set(id, []);
+        byOwner.get(id).push(shop);
+      }
+      return users.map(user => ({ ...user.toJSON(), shops: byOwner.get(user.id) || [] }));
+    }));
+  });
   if (adminPasswordEnabled) manage.post('/jewellers', roles('admin'), (_req, _res, next) => next(new ApiError(503, 'Jeweller provisioning requires Clerk')));
   manage.post('/jewellers', roles('admin'), validate(app.locals.authProvider === 'clerk' ? z.object({ name: z.string().trim().min(1).max(200), email: z.email().transform(v => v.toLowerCase()), phone: z.string().max(30).optional() }).strict() : schemas.jewellerInput), async (req, res) => {
     if (app.locals.authProvider === 'clerk') {

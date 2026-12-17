@@ -36,7 +36,9 @@ export function goldRateRoutes(service) {
     res.json({ data: await GoldRateSchedule.findOneAndUpdate({ key: 'platform' }, { $set: { ...body, timezone: 'Asia/Kolkata', updatedBy: req.user._id }, $inc: { version: 1 } }, { upsert: true, runValidators: true, returnDocument: 'after' }) });
   });
   router.get('/overrides', async (req, res) => {
-    const { page, limit } = pageInput.parse(req.query), query = req.user.role === 'admin' ? {} : { jewellerId: req.user._id };
+    const { page, limit, active } = pageInput.extend({ active: z.literal('true').optional() }).strict().parse(req.query);
+    const query = req.user.role === 'admin' ? {} : { jewellerId: req.user._id };
+    if (active) Object.assign(query, { status: 'active', expiresAt: { $gt: new Date() } });
     const data = await GoldRateOverride.find(query).sort({ startsAt: -1 }).skip((page - 1) * limit).limit(limit);
     res.json({ data: data.map(d => ({ ...d.toJSON(), expired: new Date() >= d.expiresAt })), pagination: { page, limit, total: await GoldRateOverride.countDocuments(query) } });
   });

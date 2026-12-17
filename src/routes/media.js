@@ -17,8 +17,9 @@ export function mediaRoutes(provider, { rootFolder = 'sonasathi', uploadLimit = 
   const router = express.Router(), service = createMediaService(provider);
   const filter = req => req.user.role === 'admin' ? {} : { jewellerId: req.user._id };
   router.get('/', async (req, res) => {
-    const { page, limit } = pageInput.parse(req.query);
-    const [data, total] = await Promise.all([MediaAsset.find(filter(req)).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit), MediaAsset.countDocuments(filter(req))]);
+    const { page, limit, productId } = pageInput.extend({ productId: objectId.optional() }).strict().parse(req.query);
+    const query = { ...filter(req), ...(productId ? { productId } : {}) };
+    const [data, total] = await Promise.all([MediaAsset.find(query).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit), MediaAsset.countDocuments(query)]);
     res.json({ data, pagination: { page, limit, total } });
   });
   router.post('/upload', async (req, res) => {
