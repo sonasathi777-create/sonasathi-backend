@@ -223,10 +223,19 @@ export function configureApp(app, config, providers = {}) {
   manage.post('/pricing/preview', pricingPreview);
   manage.get('/dashboard', async (req, res) => {
     const scope = ownerFilter(req);
-    const [products, published, shops, visits, pendingVisits] = await Promise.all([
+    const admin = req.user.role === 'admin';
+    const [products, published, shops, visits, pendingVisits, owners, jewellers] = await Promise.all([
       Product.countDocuments(scope), Product.countDocuments({ ...scope, status: 'published' }), Shop.countDocuments(scope), Visit.countDocuments(scope), Visit.countDocuments({ ...scope, status: 'New' }),
+      admin ? Product.aggregate([{ $group: {
+        _id: '$jewellerId', count: { $sum: 1 }, images: { $sum: { $size: { $ifNull: ['$images', []] } } },
+      } }]) : [],
+      admin ? User.countDocuments({ role: 'jeweller' }) : undefined,
     ]);
-    res.json({ data: { products, published, shops, visits, pendingVisits } });
+    const totals = admin ? {
+      jewellers, images: owners.reduce((sum, row) => sum + row.images, 0),
+      productsByJeweller: Object.fromEntries(owners.map(row => [String(row._id), row.count])),
+    } : {};
+    res.json({ data: { products, published, shops, visits, pendingVisits, ...totals } });
   });
   manage.get('/audit-logs', roles('admin'), (req, res) => list(AuditLog, {}, req, res));
   manage.get('/settings', async (req, res) => {

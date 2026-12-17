@@ -53,6 +53,11 @@ test('product ownership, publication and pagination', async () => {
   const created = await jeweller.post('/api/v1/manage/products').set('Origin', origin).send(payload).expect(201);
   const id = created.body.data.id;
   await jeweller.patch(`/api/v1/manage/products/${id}`).set('Origin', origin).send({ offerAmount: 500, images: ['https://example.com/ring.jpg'] }).expect(200);
+  const summary = (await admin.get('/api/v1/manage/dashboard').expect(200)).body.data;
+  assert.equal(summary.productsByJeweller[owner.id], 1);
+  assert.equal(summary.images, 1);
+  assert.equal(summary.jewellers, await User.countDocuments({ role: 'jeweller' }));
+  assert.equal((await other.get('/api/v1/manage/dashboard').expect(200)).body.data.productsByJeweller, undefined);
   await other.patch(`/api/v1/manage/products/${id}`).set('Origin', origin).send({ name: 'Stolen' }).expect(403);
   await other.delete(`/api/v1/manage/products/${id}`).set('Origin', origin).expect(403);
   await jeweller.patch(`/api/v1/manage/products/${id}`).set('Origin', origin).send({ jewellerId: new mongoose.Types.ObjectId().toString() }).expect(400);
